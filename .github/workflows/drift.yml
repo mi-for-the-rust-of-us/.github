@@ -1,0 +1,33 @@
+name: Drift check
+
+# The organization pages restate facts that each repository owns. This job
+# fails when they disagree in a way a script can see: a repository the pages
+# do not name, a crate without its version and MSRV badges, a "the N crates"
+# that miscounts, or a link to a file that has moved. See
+# scripts/drift_check.py. A failure of the scheduled run is mailed by GitHub
+# to whoever last changed the schedule below.
+
+on:
+  schedule:
+    # The 1st and 15th of each month, 06:00 UTC: cron cannot say "every two
+    # weeks", and these two dates are its steadiest equivalent.
+    - cron: "0 6 1,15 * *"
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: Organization pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/drift_check.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
